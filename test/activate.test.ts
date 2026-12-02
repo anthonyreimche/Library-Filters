@@ -28,29 +28,26 @@ describe("activate", () => {
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
     const css = rig.stylesheets[0].css;
     for (const name of Object.values(CLASSES)) expect(css).toContain(`.${name}`);
-    expect(css).toContain(`:where(.${CLASSES.itemActive}) { background-color: var(--color-surface-3); color: var(--color-text-primary); }`);
-    expect(css).toContain("background-color: color-mix(in oklab, var(--color-accent) 20%, transparent)");
     expect(css).toContain("box-shadow: 0 0 0 2px var(--color-text-primary)");
-    expect(css).toContain(`:where(.${CLASSES.clear}:disabled) { cursor: not-allowed; opacity: 0.4; }`);
+    expect(css).toContain(`:where(.${CLASSES.edits}) { width: auto; }`);
+    expect(css).toContain(`:where(.${CLASSES.keyword}) { display: flex; flex-direction: column; gap: 0.375rem; }`);
     for (const label of ["red", "yellow", "green", "blue", "purple"]) {
       expect(css).toContain(`:where(.${CLASSES.swatch}-${label}) { background-color: var(--color-label-${label}); }`);
     }
   });
 
-  it("keeps every rule at zero specificity except core's Larger text overrides", () => {
+  it("keeps every rule at zero specificity", () => {
     const rig = fakeApi();
     activate(rig.api);
     const rules = rig.stylesheets[0].css.split("\n").filter((line) => line.includes("safelight-filters"));
-    const plain = rules.filter((line) => !line.includes(":where(") && !line.startsWith("html.sl-larger-text"));
-    expect(plain).toEqual([]);
+    expect(rules.filter((line) => !line.includes(":where("))).toEqual([]);
   });
 
-  it("repeats core's Larger text sizes for the 11 px and 10 px text", () => {
+  it("sets no type of its own: the kit's text follows Larger text", () => {
     const rig = fakeApi();
     activate(rig.api);
     const css = rig.stylesheets[0].css;
-    expect(css).toContain(`html.sl-larger-text .${CLASSES.clear}`);
-    expect(css).toContain("{ font-size: 13px !important; line-height: 1.45 !important; }");
-    expect(css).toContain(`html.sl-larger-text .${CLASSES.chip} { font-size: 12px !important; }`);
+    expect(css).not.toContain("font-size");
+    expect(css).not.toContain("sl-larger-text");
   });
 });

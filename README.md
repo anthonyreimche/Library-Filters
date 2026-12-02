@@ -1,22 +1,25 @@
 # Library Filters for Safelight
 
 The Library **Filters** panel: narrow the grid by flag, rating, colour label,
-edits and keyword.
+edits and keyword. Needs Safelight 3.2.9.
 
 - **Catalogue:** All Photos, Picks, Rejects and Rated, each with its photo
   count. Picks, Rejects and Rated toggle on and off. All Photos clears every
-  filter and the folder scope.
+  filter and the folder scope. The selected row takes the tint picked in
+  Preferences ▸ Interface ▸ Selected row.
 - **Rating:** pick a star threshold and a comparison. The button beside
   "Rating" cycles through <, >, ≤, ≥, = and ≠. Clicking the chosen star again
   clears it.
 - **Label:** click a colour to show only photos with that label, and click it
   again to show all.
 - **Edits:** All, Edited (only photos you've edited) or Unedited (only those
-  you haven't, or whose every edit you undid). Needs Safelight 3.2.6.
-- **Keyword:** type to see matching keywords, most-used first. Enter or a
-  comma adds one, and a photo must carry every keyword you add. Backspace in
-  the empty field removes the last one. The field shows only once a photo in
-  the project has a keyword.
+  you haven't, or whose every edit you undid).
+- **Keyword:** type to see matching keywords: an exact match first, then those
+  starting with what you typed, then the most used. Enter or a comma adds one,
+  and a photo must carry every keyword you add. Backspace in the empty field
+  removes the last one. The field shows only once a photo in the project has a
+  keyword. Its chips take the look picked in Preferences ▸ Interface ▸ Chip
+  style.
 - **Clear filters:** reset all of the above, and the search bar.
 
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
@@ -33,8 +36,8 @@ npm run check    # all three, in that order
 ```
 
 Safelight hands the extension its own React through `api.react`, so the
-bundle never includes React. `src/safelight.d.ts` mirrors the part of the
-app's extension API the extension uses.
+bundle never includes React. `src/safelight.d.ts` is a copy of the app's
+extension API types (`extension-types/safelight.d.ts` in the Safelight repo).
 
 ## Licence
 

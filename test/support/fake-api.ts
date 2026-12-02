@@ -3,34 +3,57 @@
 // resets to the inert filter), every filter action is recorded, and so is
 // every registration. Panel and Rating stand in for core's components with
 // the same markup contract: Panel renders its title and children, Rating
-// renders five star buttons that toggle the clicked rating.
+// renders five star buttons that toggle the clicked rating. Each kit control
+// renders a plain element carrying the props it was given as data-kit
+// attributes, so a test can tell which kit control drew what. KeywordInput
+// keeps the props it was last given, so a test can call its callbacks as
+// core's field would. api.library answers as core's does. The registry holds
+// the grid filters other extensions register, and clearFilters runs each
+// one's onClear, as core's does.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi as ZustandStore, type UseBoundStore } from "zustand";
 import type {
+  ButtonProps,
   CatalogPhoto,
-  CatalogStoreState,
+  KeywordInputProps,
   LibraryFilter,
+  ListProps,
+  ListRowProps,
   PanelContribution,
   PanelProps,
+  RatingOp,
+  RegisteredGridFilter,
+  RegistryState,
   RatingProps,
   SafelightAPI,
   SelectProps,
-  StoreApi,
   StylesheetContribution,
-  UIStoreState,
-  UiTokens,
+  TextProps,
+  UITokens,
+  UIState,
 } from "../../src/safelight";
 
-export const TOKENS: UiTokens = {
-  surface1: "var(--color-surface-1)",
-  surface2: "var(--color-surface-2)",
-  surface3: "var(--color-surface-3)",
-  border: "var(--color-border)",
+type StoreApi<T> = UseBoundStore<ZustandStore<T>>;
+
+/** A photo with only the fields the extension reads. */
+export type FakePhoto = Pick<CatalogPhoto, "rating" | "colorLabel" | "flag" | "keywords">;
+
+export interface CatalogStoreState {
+  photos: FakePhoto[];
+}
+
+export type UIStoreState = Pick<UIState, "filter" | "setFilter" | "clearFilters" | "activeFolder" | "setActiveFolder">;
+
+export type RegistryStoreState = Pick<RegistryState, "gridFilters">;
+
+type Tokens = Pick<
+  UITokens,
+  "textPrimary" | "labelRed" | "labelYellow" | "labelGreen" | "labelBlue" | "labelPurple"
+>;
+
+export const TOKENS: Tokens = {
   textPrimary: "var(--color-text-primary)",
-  textSecondary: "var(--color-text-secondary)",
-  textMuted: "var(--color-text-muted)",
-  accent: "var(--color-accent)",
   labelRed: "var(--color-label-red)",
   labelYellow: "var(--color-label-yellow)",
   labelGreen: "var(--color-label-green)",
@@ -47,22 +70,40 @@ export const NO_FILTER: LibraryFilter = {
   edited: "any",
 };
 
+export const RATING_OP_SYMBOLS: Readonly<Record<RatingOp, string>> = {
+  lt: "<",
+  lte: "≤",
+  gt: ">",
+  gte: "≥",
+  eq: "=",
+  neq: "≠",
+};
+
 export type UIAction =
   | { setFilter: Partial<LibraryFilter> }
   | "clearFilters"
   | { setActiveFolder: string | null };
 
+interface FakeLibrary {
+  isFilterActive(filter: LibraryFilter): boolean;
+  ratingOpSymbols: Readonly<Record<RatingOp, string>>;
+}
+
 export interface Rig {
   api: SafelightAPI;
   ui: StoreApi<UIStoreState>;
   catalog: StoreApi<CatalogStoreState>;
+  library: FakeLibrary;
+  registry: StoreApi<RegistryStoreState>;
+  /** The props KeywordInput was last rendered with; null before it renders. */
+  keywordInput: () => KeywordInputProps | null;
   /** Every UI store action called, in order. */
   calls: UIAction[];
   panels: PanelContribution[];
   stylesheets: StylesheetContribution[];
 }
 
-export function photo(p: Partial<CatalogPhoto> = {}): CatalogPhoto {
+export function photo(p: Partial<FakePhoto> = {}): FakePhoto {
   return { rating: 0, colorLabel: "none", flag: "none", keywords: [], ...p };
 }
 
@@ -96,24 +137,104 @@ function FakeRating({ value, onChange }: RatingProps) {
 }
 
 /** Core's dropdown as a native select, with the same value contract. */
-function FakeSelect({ value, onChange, options = [], ariaLabel }: SelectProps) {
+function FakeSelect({ value, onChange, options = [], ariaLabel, className }: SelectProps) {
   return React.createElement(
     "select",
-    { value, "aria-label": ariaLabel, onChange: (e: { target: { value: string } }) => onChange(e.target.value) },
+    {
+      value,
+      className,
+      "aria-label": ariaLabel,
+      onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+    },
     options.map((o) => React.createElement("option", { key: o.value, value: o.value }, o.label)),
   );
+}
+
+function FakeButton({ variant = "secondary", size = "md", active, full, type = "button", ...rest }: ButtonProps) {
+  return React.createElement("button", {
+    ...rest,
+    type,
+    "data-kit": "Button",
+    "data-variant": variant,
+    "data-size": size,
+    "data-full": full ? "true" : undefined,
+    "data-active": active ? "true" : undefined,
+  });
+}
+
+function FakeText({ tone = "primary", size = "sm", title, children }: TextProps) {
+  return React.createElement("span", { "data-kit": "Text", "data-tone": tone, "data-size": size, title }, children);
+}
+
+function FakeList({ children, ariaLabel }: ListProps) {
+  return React.createElement("ol", { "data-kit": "List", "aria-label": ariaLabel }, children);
+}
+
+function FakeListRow({ label, detail, selected = false, type = "button", ...rest }: ListRowProps) {
+  return React.createElement(
+    "li",
+    { "data-kit": "ListRow", "data-selected": String(selected) },
+    React.createElement(
+      "button",
+      { ...rest, type },
+      React.createElement("span", { "data-part": "label" }, label),
+      React.createElement("span", { "data-part": "detail" }, detail),
+    ),
+  );
+}
+
+function fakeKeywordInput(seen: { props: KeywordInputProps | null }) {
+  return function FakeKeywordInput(props: KeywordInputProps) {
+    seen.props = props;
+    return React.createElement("input", {
+      "data-kit": "KeywordInput",
+      "data-tone": props.tone,
+      "aria-label": props.ariaLabel ?? props.placeholder,
+      placeholder: props.placeholder,
+      readOnly: true,
+    });
+  };
+}
+
+/** The members of the API the extension touches; the rest stay absent. */
+interface FakeMembers {
+  version: SafelightAPI["version"];
+  extensionId: string;
+  react: SafelightAPI["react"];
+  registerPanel: SafelightAPI["registerPanel"];
+  registerStylesheet: SafelightAPI["registerStylesheet"];
+  ui: {
+    tokens: Tokens;
+    Select: typeof FakeSelect;
+    Button: typeof FakeButton;
+    Text: typeof FakeText;
+    List: typeof FakeList;
+    ListRow: typeof FakeListRow;
+    KeywordInput: (props: KeywordInputProps) => React.ReactElement;
+  };
+  components: { Panel: typeof FakePanel; Rating: typeof FakeRating };
+  stores: { useCatalogStore: StoreApi<CatalogStoreState>; useUIStore: StoreApi<UIStoreState> };
+  library: FakeLibrary;
+  registry: { use<T>(selector: (s: RegistryStoreState) => T): T };
+}
+
+/** Register a grid filter as an extension would: same id replaces it. */
+export function registerGridFilter(registry: StoreApi<RegistryStoreState>, g: Omit<RegisteredGridFilter, "extensionId">): void {
+  registry.setState((s) => ({ gridFilters: { ...s.gridFilters, [g.id]: { ...g, extensionId: "other.extension" } } }));
 }
 
 export function fakeApi({
   photos = [],
   filter = {},
   activeFolder = null,
-}: { photos?: CatalogPhoto[]; filter?: Partial<LibraryFilter>; activeFolder?: string | null } = {}): Rig {
+}: { photos?: FakePhoto[]; filter?: Partial<LibraryFilter>; activeFolder?: string | null } = {}): Rig {
   const calls: UIAction[] = [];
   const panels: PanelContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
-  const catalog: StoreApi<CatalogStoreState> = create<CatalogStoreState>()(() => ({ photos }));
-  const ui: StoreApi<UIStoreState> = create<UIStoreState>()((set) => ({
+  const keywordSeen: { props: KeywordInputProps | null } = { props: null };
+  const catalog = create<CatalogStoreState>()(() => ({ photos }));
+  const registry = create<RegistryStoreState>()(() => ({ gridFilters: {} }));
+  const ui = create<UIStoreState>()((set) => ({
     filter: { ...NO_FILTER, ...filter },
     setFilter: (patch) => {
       calls.push({ setFilter: patch });
@@ -122,6 +243,7 @@ export function fakeApi({
     clearFilters: () => {
       calls.push("clearFilters");
       set({ filter: NO_FILTER });
+      for (const g of Object.values(registry.getState().gridFilters)) g.onClear?.();
     },
     activeFolder,
     setActiveFolder: (path) => {
@@ -129,15 +251,45 @@ export function fakeApi({
       set({ activeFolder: path });
     },
   }));
-  const api: SafelightAPI = {
+  const library: FakeLibrary = {
+    isFilterActive: (f) =>
+      f.rating > 0 ||
+      f.ratingOp !== "gte" ||
+      f.flag !== "any" ||
+      f.label !== "any" ||
+      f.keywords.length > 0 ||
+      f.edited !== "any",
+    ratingOpSymbols: RATING_OP_SYMBOLS,
+  };
+  const members: FakeMembers = {
     version: 1,
     extensionId: "safelight.filters",
     react: React,
     registerPanel: (c) => void panels.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
-    ui: { tokens: TOKENS, Select: FakeSelect },
+    ui: {
+      tokens: TOKENS,
+      Select: FakeSelect,
+      Button: FakeButton,
+      Text: FakeText,
+      List: FakeList,
+      ListRow: FakeListRow,
+      KeywordInput: fakeKeywordInput(keywordSeen),
+    },
     components: { Panel: FakePanel, Rating: FakeRating },
     stores: { useCatalogStore: catalog, useUIStore: ui },
+    library,
+    registry: { use: (selector) => registry(selector) },
   };
-  return { api, ui, catalog, calls, panels, stylesheets };
+  return {
+    api: members as unknown as SafelightAPI,
+    ui,
+    catalog,
+    library,
+    registry,
+    keywordInput: () => keywordSeen.props,
+    calls,
+    panels,
+    stylesheets,
+  };
 }

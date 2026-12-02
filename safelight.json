@@ -1,7 +1,7 @@
 {
   "id": "safelight.filters",
   "name": "Library Filters",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Filter the grid by rating, flag, label, keyword and edits.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -10,5 +10,5 @@
   "keywords": ["filter", "filters", "rating", "stars", "flag", "picks", "rejects", "colour label", "keyword", "edited"],
   "repository": "anthonyreimche/Library-Filters",
   "worksWith": ["anthonyreimche/Library"],
-  "minAppVersion": "3.2.6"
+  "minAppVersion": "3.2.9"
 }

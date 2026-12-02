@@ -1,27 +1,31 @@
 // The Filters panel in a DOM, over real zustand UI and catalogue stores: the
 // catalogue scopes with their counts and toggles, the rating operator and stars,
-// the colour labels, the keyword field with its suggestions and chips, and
-// Clear filters, each writing the UI store's Library filter as core's panel did.
+// the colour labels, the keyword field, and Clear filters, each writing the UI
+// store's Library filter as core's panel did. The scopes are the kit's list
+// rows, the keyword field is the kit's KeywordInput, and whether anything
+// filters and the comparison signs come from api.library.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CLASSES, LibraryFiltersPanel, RATING_OP_SYMBOL } from "../src/LibraryFiltersPanel";
+import { CLASSES, LibraryFiltersPanel } from "../src/LibraryFiltersPanel";
 import { React, initRuntime } from "../src/rt";
-import type { CatalogPhoto, LibraryFilter } from "../src/safelight";
-import { NO_FILTER, fakeApi, photo, type Rig } from "./support/fake-api";
+import type { LibraryFilter } from "../src/safelight";
+import { NO_FILTER, fakeApi, photo, registerGridFilter, type FakePhoto, type Rig } from "./support/fake-api";
 
 afterEach(cleanup);
 
 function mount(
-  opts: { photos?: CatalogPhoto[]; filter?: Partial<LibraryFilter>; activeFolder?: string | null } = {},
+  opts: { photos?: FakePhoto[]; filter?: Partial<LibraryFilter>; activeFolder?: string | null } = {},
+  setup: (rig: Rig) => void = () => {},
 ): Rig {
   const rig = fakeApi(opts);
+  setup(rig);
   initRuntime(rig.api);
   render(<LibraryFiltersPanel />);
   return rig;
 }
 
-const LIBRARY: CatalogPhoto[] = [
+const LIBRARY: FakePhoto[] = [
   photo({ flag: "pick", rating: 3, keywords: ["sky", "Sea"] }),
   photo({ flag: "pick", keywords: ["sky"] }),
   photo({ flag: "reject", rating: 1, keywords: ["sky", "seal"] }),
@@ -30,16 +34,14 @@ const LIBRARY: CatalogPhoto[] = [
 ];
 
 const item = (label: string) => {
-  const el = screen.getByText(label).parentElement;
+  const el = screen.getByText(label).closest<HTMLElement>("[data-kit='ListRow']");
   if (!el) throw new Error(`no ${label} row`);
   return el;
 };
-const isActive = (label: string) => item(label).classList.contains(CLASSES.itemActive);
+const isActive = (label: string) => item(label).dataset.selected === "true";
 const opButton = () => screen.getByTitle<HTMLButtonElement>("Change comparison (<, >, ≤, ≥, =, ≠)");
 const clearButton = () => screen.getByText<HTMLButtonElement>("Clear filters");
 const keywordInput = () => screen.getByLabelText<HTMLInputElement>("Filter by keyword");
-const suggestionLabels = () =>
-  [...document.querySelectorAll(`.${CLASSES.suggestion}`)].map((b) => b.firstChild?.textContent);
 const filterOf = (rig: Rig) => rig.ui.getState().filter;
 
 describe("LibraryFiltersPanel: catalogue scopes", () => {
@@ -51,7 +53,7 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
 
   it("counts all photos, picks, rejects and rated photos", () => {
     mount({ photos: LIBRARY });
-    const count = (label: string) => item(label).querySelector(`.${CLASSES.count}`)?.textContent;
+    const count = (label: string) => item(label).querySelector("[data-part='detail']")?.textContent;
     expect(count("All Photos")).toBe("5");
     expect(count("Picks")).toBe("2");
     expect(count("Rejects")).toBe("1");
@@ -90,7 +92,7 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
     expect(filterOf(rig).flag).toBe("any");
   });
 
-  it("Rated sets '≥ 1 star' and clears any positive rating back to 0", () => {
+  it("Rated sets '≥ 1 star' and clears it back to 0", () => {
     const rig = mount({ filter: { ratingOp: "lt" } });
     fireEvent.click(screen.getByText("Rated"));
     expect(rig.calls).toEqual([{ setFilter: { rating: 1, ratingOp: "gte" } }]);
@@ -98,6 +100,37 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
     fireEvent.click(screen.getByText("Rated"));
     expect(filterOf(rig)).toMatchObject({ rating: 0, ratingOp: "gte" });
     expect(isActive("Rated")).toBe(false);
+  });
+
+  it("marks Rated only when the rating filter shows exactly the rated photos its count names", () => {
+    mount({ filter: { rating: 1, ratingOp: "gte" } });
+    expect(isActive("Rated")).toBe(true);
+    cleanup();
+    mount({ filter: { rating: 0, ratingOp: "gt" } });
+    expect(isActive("Rated")).toBe(true);
+    cleanup();
+    mount({ filter: { rating: 3, ratingOp: "gte" } });
+    expect(isActive("Rated")).toBe(false);
+  });
+
+  it("Rated widens a higher '≥' threshold to '≥ 1 star' rather than clearing it", () => {
+    const rig = mount({ photos: LIBRARY, filter: { rating: 3, ratingOp: "gte" } });
+    fireEvent.click(screen.getByText("Rated"));
+    expect(filterOf(rig)).toMatchObject({ rating: 1, ratingOp: "gte" });
+    expect(isActive("Rated")).toBe(true);
+  });
+
+  it("lists the scopes as the kit's list rows", () => {
+    mount();
+    const list = screen.getByRole("list", { name: "Catalogue" });
+    expect(list.dataset.kit).toBe("List");
+    const rows = [...list.querySelectorAll<HTMLElement>("[data-kit='ListRow']")];
+    expect(rows.map((r) => r.querySelector("[data-part='label']")?.textContent)).toEqual([
+      "All Photos",
+      "Picks",
+      "Rejects",
+      "Rated",
+    ]);
   });
 
   it("does not mark Rated active for a positive rating under another operator", () => {
@@ -116,7 +149,25 @@ describe("LibraryFiltersPanel: rating", () => {
     }
     expect(seen).toEqual(["≥", "=", "≠", "<", ">", "≤", "≥"]);
     expect(filterOf(rig).ratingOp).toBe("gte");
-    expect(Object.keys(RATING_OP_SYMBOL)).toHaveLength(6);
+  });
+
+  it("shows the comparison in core's signs", () => {
+    mount({ filter: { ratingOp: "lte" } }, (rig) => {
+      rig.library.ratingOpSymbols = { ...rig.library.ratingOpSymbols, lte: "at most" };
+    });
+    expect(opButton().textContent).toBe("at most");
+  });
+
+  it("labels each filter in the kit's small secondary text", () => {
+    mount({ photos: LIBRARY });
+    for (const label of ["Rating", "Label", "Edits", "Keyword"]) {
+      expect(screen.getByText(label).dataset).toMatchObject({ kit: "Text", tone: "secondary", size: "sm" });
+    }
+  });
+
+  it("is the kit's small secondary button", () => {
+    mount();
+    expect(opButton().dataset).toMatchObject({ kit: "Button", variant: "secondary", size: "sm" });
   });
 
   it("sets the threshold from the stars and clears it on the same star", () => {
@@ -151,9 +202,22 @@ describe("LibraryFiltersPanel: colour labels", () => {
 });
 
 describe("LibraryFiltersPanel: Clear filters", () => {
+  it("is the kit's full-width secondary button", () => {
+    mount();
+    expect(clearButton().dataset).toMatchObject({ kit: "Button", variant: "secondary", size: "md", full: "true" });
+  });
+
   it("is disabled while nothing filters", () => {
     mount();
     expect(clearButton().disabled).toBe(true);
+  });
+
+  it("asks core whether anything filters", () => {
+    mount({}, (rig) => {
+      rig.library.isFilterActive = () => true;
+    });
+    expect(clearButton().disabled).toBe(false);
+    expect(isActive("All Photos")).toBe(false);
   });
 
   it("clears an active filter and disables itself", () => {
@@ -162,6 +226,41 @@ describe("LibraryFiltersPanel: Clear filters", () => {
     fireEvent.click(clearButton());
     expect(rig.calls).toEqual(["clearFilters"]);
     expect(clearButton().disabled).toBe(true);
+  });
+
+  it("is enabled while another extension's clearable grid filter, such as the search bar, hides photos", () => {
+    const rig = mount({ photos: LIBRARY }, (r) =>
+      registerGridFilter(r.registry, {
+        id: "search",
+        test: (p) => p.keywords.includes("city"),
+        onClear: () => registerGridFilter(r.registry, { id: "search", test: () => true, onClear: () => {} }),
+      }),
+    );
+    expect(clearButton().disabled).toBe(false);
+    expect(isActive("All Photos")).toBe(false);
+    fireEvent.click(clearButton());
+    expect(rig.calls).toEqual(["clearFilters"]);
+    expect(clearButton().disabled).toBe(true);
+    expect(isActive("All Photos")).toBe(true);
+  });
+
+  it("follows a grid filter registered after the panel drew", () => {
+    const rig = mount({ photos: LIBRARY });
+    expect(clearButton().disabled).toBe(true);
+    act(() => registerGridFilter(rig.registry, { id: "search", test: (p) => p.rating > 0, onClear: () => {} }));
+    expect(clearButton().disabled).toBe(false);
+  });
+
+  it("ignores a clearable grid filter that hides no photo", () => {
+    mount({ photos: LIBRARY }, (r) => registerGridFilter(r.registry, { id: "search", test: () => true, onClear: () => {} }));
+    expect(clearButton().disabled).toBe(true);
+    expect(isActive("All Photos")).toBe(true);
+  });
+
+  it("ignores a grid filter Clear filters can't reset", () => {
+    mount({ photos: LIBRARY }, (r) => registerGridFilter(r.registry, { id: "session", test: (p) => p.flag !== "reject" }));
+    expect(clearButton().disabled).toBe(true);
+    expect(isActive("All Photos")).toBe(true);
   });
 
   it("follows filter changes made outside the panel", () => {
@@ -175,6 +274,11 @@ describe("LibraryFiltersPanel: Clear filters", () => {
 
 describe("LibraryFiltersPanel: edits filter", () => {
   const editsSelect = () => screen.getByLabelText<HTMLSelectElement>("Filter by edits");
+
+  it("sizes the dropdown to its choice rather than the row", () => {
+    mount();
+    expect(editsSelect().className).toBe(CLASSES.edits);
+  });
 
   it("offers all photos, only edited ones, or only unedited ones", () => {
     mount();
@@ -199,6 +303,12 @@ describe("LibraryFiltersPanel: edits filter", () => {
 });
 
 describe("LibraryFiltersPanel: keyword filter", () => {
+  const props = (rig: Rig) => {
+    const p = rig.keywordInput();
+    if (!p) throw new Error("KeywordInput not rendered");
+    return p;
+  };
+
   it("is hidden while no photo has a keyword, and appears when one does", () => {
     const rig = mount({ photos: [photo()] });
     expect(screen.queryByLabelText("Filter by keyword")).toBeNull();
@@ -206,105 +316,48 @@ describe("LibraryFiltersPanel: keyword filter", () => {
     expect(keywordInput()).toBeTruthy();
   });
 
-  it("suggests matching keywords, case-insensitively, most-used first", () => {
-    mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: "S" } });
-    expect(suggestionLabels()).toEqual(["sky", "Sea", "seal"]);
-    const counts = [...document.querySelectorAll(`.${CLASSES.suggestion} .${CLASSES.count}`)];
-    expect(counts.map((c) => c.textContent)).toEqual(["3", "1", "1"]);
-  });
-
-  it("suggests nothing for a blank query and at most six keywords", () => {
-    const many = Array.from({ length: 8 }, (_, i) => photo({ keywords: [`tag${i}`] }));
-    mount({ photos: many });
-    fireEvent.change(keywordInput(), { target: { value: "  " } });
-    expect(suggestionLabels()).toEqual([]);
-    fireEvent.change(keywordInput(), { target: { value: "tag" } });
-    expect(suggestionLabels()).toHaveLength(6);
-  });
-
-  it("leaves keywords already in the filter out of the suggestions", () => {
-    mount({ photos: LIBRARY, filter: { keywords: ["SKY"] } });
-    fireEvent.change(keywordInput(), { target: { value: "s" } });
-    expect(suggestionLabels()).toEqual(["Sea", "seal"]);
-  });
-
-  it("Enter adds the highlighted suggestion; the arrows move the highlight within bounds", () => {
+  it("is the kit's keyword field, its chips in the accent tone", () => {
     const rig = mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: "s" } });
-    const highlighted = () => document.querySelector(`.${CLASSES.suggestionActive}`)?.firstChild?.textContent;
-    expect(highlighted()).toBe("sky");
-    fireEvent.keyDown(keywordInput(), { key: "ArrowUp" });
-    expect(highlighted()).toBe("sky");
-    fireEvent.keyDown(keywordInput(), { key: "ArrowDown" });
-    fireEvent.keyDown(keywordInput(), { key: "ArrowDown" });
-    fireEvent.keyDown(keywordInput(), { key: "ArrowDown" });
-    expect(highlighted()).toBe("seal");
-    fireEvent.keyDown(keywordInput(), { key: "ArrowUp" });
-    expect(highlighted()).toBe("Sea");
-    fireEvent.keyDown(keywordInput(), { key: "Enter" });
-    expect(filterOf(rig).keywords).toEqual(["Sea"]);
-    expect(keywordInput().value).toBe("");
-    expect(suggestionLabels()).toEqual([]);
+    expect(keywordInput().dataset).toMatchObject({ kit: "KeywordInput", tone: "accent" });
+    expect(props(rig)).toMatchObject({ placeholder: "Filter by keyword…", ariaLabel: "Filter by keyword" });
   });
 
-  it("hovering a suggestion highlights it and pressing it adds it", () => {
+  it("suggests every keyword in the catalogue with how many photos carry it", () => {
     const rig = mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: "se" } });
-    const seal = screen.getByText("seal").parentElement;
-    if (!seal) throw new Error("no seal suggestion");
-    fireEvent.mouseEnter(seal);
-    expect(seal.classList.contains(CLASSES.suggestionActive)).toBe(true);
-    fireEvent.mouseDown(seal);
-    expect(filterOf(rig).keywords).toEqual(["seal"]);
+    const suggestions = props(rig).suggestions ?? [];
+    expect(suggestions).toHaveLength(4);
+    expect(suggestions).toEqual(
+      expect.arrayContaining([
+        { value: "sky", count: 3 },
+        { value: "Sea", count: 1 },
+        { value: "seal", count: 1 },
+        { value: "city", count: 1 },
+      ]),
+    );
   });
 
-  it("Enter or a comma with no suggestion adds the typed text, trimmed, once", () => {
+  it("shows the filter's keywords and adds the ones the field hands it", () => {
+    const rig = mount({ photos: LIBRARY, filter: { keywords: ["sky"] } });
+    expect(props(rig).values).toEqual(["sky"]);
+    act(() => props(rig).onAdd("dusk"));
+    expect(filterOf(rig).keywords).toEqual(["sky", "dusk"]);
+    expect(props(rig).values).toEqual(["sky", "dusk"]);
+  });
+
+  it("keeps every keyword the field adds in one go, as a comma-separated entry does", () => {
     const rig = mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: " dusk " } });
-    fireEvent.keyDown(keywordInput(), { key: "," });
-    expect(filterOf(rig).keywords).toEqual(["dusk"]);
-    fireEvent.change(keywordInput(), { target: { value: "dusk" } });
-    fireEvent.keyDown(keywordInput(), { key: "Enter" });
-    fireEvent.change(keywordInput(), { target: { value: "   " } });
-    fireEvent.keyDown(keywordInput(), { key: "Enter" });
-    expect(filterOf(rig).keywords).toEqual(["dusk"]);
+    act(() => {
+      const { onAdd } = props(rig);
+      onAdd("dusk");
+      onAdd("dawn");
+    });
+    expect(filterOf(rig).keywords).toEqual(["dusk", "dawn"]);
   });
 
-  it("Escape hides the suggestions and Enter then adds the typed text", () => {
-    const rig = mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: "se" } });
-    fireEvent.keyDown(keywordInput(), { key: "Escape" });
-    expect(suggestionLabels()).toEqual([]);
-    fireEvent.keyDown(keywordInput(), { key: "Enter" });
-    expect(filterOf(rig).keywords).toEqual(["se"]);
-  });
-
-  it("focusing the field shows the suggestions again; pressing outside hides them", () => {
-    mount({ photos: LIBRARY });
-    fireEvent.change(keywordInput(), { target: { value: "sky" } });
-    fireEvent.mouseDown(document.body);
-    expect(suggestionLabels()).toEqual([]);
-    fireEvent.focus(keywordInput());
-    expect(suggestionLabels()).toEqual(["sky"]);
-    fireEvent.mouseDown(keywordInput());
-    expect(suggestionLabels()).toEqual(["sky"]);
-  });
-
-  it("shows chosen keywords as chips that remove themselves", () => {
+  it("removes a keyword the field asks to, naming each chip's ✕ for the filter", () => {
     const rig = mount({ photos: LIBRARY, filter: { keywords: ["sky", "city"] } });
-    const chips = [...document.querySelectorAll(`.${CLASSES.chip}`)];
-    expect(chips.map((c) => c.firstChild?.textContent)).toEqual(["sky", "city"]);
-    fireEvent.click(screen.getByLabelText("Remove sky from keyword filter"));
+    expect(props(rig).removeLabel?.("sky")).toBe("Remove sky from keyword filter");
+    act(() => props(rig).onRemove("sky"));
     expect(filterOf(rig).keywords).toEqual(["city"]);
-  });
-
-  it("Backspace in an empty field removes the last chip", () => {
-    const rig = mount({ photos: LIBRARY, filter: { keywords: ["sky", "city"] } });
-    fireEvent.keyDown(keywordInput(), { key: "Backspace" });
-    expect(filterOf(rig).keywords).toEqual(["sky"]);
-    fireEvent.change(keywordInput(), { target: { value: "x" } });
-    fireEvent.keyDown(keywordInput(), { key: "Backspace" });
-    expect(filterOf(rig).keywords).toEqual(["sky"]);
   });
 });

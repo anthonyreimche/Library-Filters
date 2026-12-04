@@ -257,6 +257,15 @@ describe("LibraryFiltersPanel: Clear filters", () => {
     expect(isActive("All Photos")).toBe(true);
   });
 
+  it("takes the grid filters' part from core too, without a check of its own", () => {
+    mount({ photos: LIBRARY }, (r) => {
+      r.library.isFilterActive = () => false;
+      registerGridFilter(r.registry, { id: "search", test: (p) => p.rating > 0, onClear: () => {} });
+    });
+    expect(clearButton().disabled).toBe(true);
+    expect(isActive("All Photos")).toBe(true);
+  });
+
   it("ignores a grid filter Clear filters can't reset", () => {
     mount({ photos: LIBRARY }, (r) => registerGridFilter(r.registry, { id: "session", test: (p) => p.flag !== "reject" }));
     expect(clearButton().disabled).toBe(true);

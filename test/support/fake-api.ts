@@ -24,7 +24,6 @@ import type {
   PanelProps,
   RatingOp,
   RegisteredGridFilter,
-  RegistryState,
   RatingProps,
   SafelightAPI,
   SelectProps,
@@ -45,7 +44,12 @@ export interface CatalogStoreState {
 
 export type UIStoreState = Pick<UIState, "filter" | "setFilter" | "clearFilters" | "activeFolder" | "setActiveFolder">;
 
-export type RegistryStoreState = Pick<RegistryState, "gridFilters">;
+/** A grid filter that tests the fake photos, as core's tests the catalogue's. */
+export type FakeGridFilter = Omit<RegisteredGridFilter, "test"> & { test(photo: FakePhoto): boolean };
+
+export interface RegistryStoreState {
+  gridFilters: Record<string, FakeGridFilter>;
+}
 
 type Tokens = Pick<
   UITokens,
@@ -219,7 +223,7 @@ interface FakeMembers {
 }
 
 /** Register a grid filter as an extension would: same id replaces it. */
-export function registerGridFilter(registry: StoreApi<RegistryStoreState>, g: Omit<RegisteredGridFilter, "extensionId">): void {
+export function registerGridFilter(registry: StoreApi<RegistryStoreState>, g: Omit<FakeGridFilter, "extensionId">): void {
   registry.setState((s) => ({ gridFilters: { ...s.gridFilters, [g.id]: { ...g, extensionId: "other.extension" } } }));
 }
 
@@ -251,6 +255,8 @@ export function fakeApi({
       set({ activeFolder: path });
     },
   }));
+  // As core 3.2.9 answers: the filter, or a grid filter Clear filters resets
+  // that hides any photo in the catalogue.
   const library: FakeLibrary = {
     isFilterActive: (f) =>
       f.rating > 0 ||
@@ -258,7 +264,10 @@ export function fakeApi({
       f.flag !== "any" ||
       f.label !== "any" ||
       f.keywords.length > 0 ||
-      f.edited !== "any",
+      f.edited !== "any" ||
+      Object.values(registry.getState().gridFilters).some(
+        (g) => g.onClear && catalog.getState().photos.some((p) => !g.test(p)),
+      ),
     ratingOpSymbols: RATING_OP_SYMBOLS,
   };
   const members: FakeMembers = {

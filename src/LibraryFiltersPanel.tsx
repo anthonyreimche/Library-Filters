@@ -8,13 +8,11 @@
 
 import { React, api } from "./rt";
 import type {
-  CatalogPhoto,
   ColorLabel,
   EditedFilter,
   KeywordSuggestion,
   LibraryFilter,
   RatingOp,
-  RegisteredGridFilter,
   SelectOption,
   UITokens,
 } from "./safelight";
@@ -51,17 +49,6 @@ const EDITED_OPTIONS: SelectOption[] = [
  *  the Rated row counts. */
 export function isRatedFilter(f: LibraryFilter): boolean {
   return (f.ratingOp === "gte" && f.rating === 1) || (f.ratingOp === "gt" && f.rating === 0);
-}
-
-/** Whether a grid filter that Clear filters resets (it has onClear), such as
- *  another extension's search bar, hides any photo. One without onClear, such
- *  as a session scope, is not ours to clear, so it neither enables Clear
- *  filters nor unselects All Photos. */
-export function clearableGridFilterHides(
-  gridFilters: Record<string, RegisteredGridFilter>,
-  photos: readonly CatalogPhoto[],
-): boolean {
-  return Object.values(gridFilters).some((g) => g.onClear && photos.some((p) => !g.test(p)));
 }
 
 /** The panel's layout and the label swatches, as plain CSS (the app's Tailwind
@@ -109,9 +96,11 @@ export function LibraryFiltersPanel() {
   const picks = photos.filter((p) => p.flag === "pick").length;
   const rejects = photos.filter((p) => p.flag === "reject").length;
   const rated = photos.filter((p) => p.rating > 0).length;
-  const gridFilters = api.registry.use((s) => s.gridFilters);
-  const gridFiltered = React.useMemo(() => clearableGridFilterHides(gridFilters, photos), [gridFilters, photos]);
-  const active = api.library.isFilterActive(filter) || gridFiltered;
+  // isFilterActive counts the grid filters Clear filters resets, such as
+  // another extension's search bar, but isn't reactive: these subscriptions
+  // redraw the panel when one is registered or the photos it hides change.
+  api.registry.use((s) => s.gridFilters);
+  const active = api.library.isFilterActive(filter);
   const ratedSelected = isRatedFilter(filter);
 
   const cycleRatingOp = () => {

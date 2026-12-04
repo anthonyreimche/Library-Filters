@@ -45,10 +45,7 @@ var r = "safelight-filters", i = {
 function l(e) {
 	return e.ratingOp === "gte" && e.rating === 1 || e.ratingOp === "gt" && e.rating === 0;
 }
-function u(e, t) {
-	return Object.values(e).some((e) => e.onClear && t.some((t) => !e.test(t)));
-}
-function d(e) {
+function u(e) {
 	let t = i, n = {
 		red: e.labelRed,
 		yellow: e.labelYellow,
@@ -70,64 +67,66 @@ ${r}
 :where(.${t.keyword}) { display: flex; flex-direction: column; gap: 0.375rem; }
 `;
 }
-function f() {
-	let { Panel: n, Rating: r } = t.components, { Select: d, Button: f, Text: m, List: h, ListRow: g } = t.ui, { useCatalogStore: _, useUIStore: v } = t.stores, y = _((e) => e.photos), b = v((e) => e.filter), x = v((e) => e.setFilter), S = v((e) => e.clearFilters), C = v((e) => e.activeFolder), w = v((e) => e.setActiveFolder), T = y.filter((e) => e.flag === "pick").length, E = y.filter((e) => e.flag === "reject").length, D = y.filter((e) => e.rating > 0).length, O = t.registry.use((e) => e.gridFilters), k = e.useMemo(() => u(O, y), [O, y]), A = t.library.isFilterActive(b) || k, j = l(b);
-	return /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(n, { title: "Catalogue" }, /* @__PURE__ */ e.createElement(h, { ariaLabel: "Catalogue" }, /* @__PURE__ */ e.createElement(g, {
+function d() {
+	let { Panel: n, Rating: r } = t.components, { Select: u, Button: d, Text: p, List: m, ListRow: h } = t.ui, { useCatalogStore: g, useUIStore: _ } = t.stores, v = g((e) => e.photos), y = _((e) => e.filter), b = _((e) => e.setFilter), x = _((e) => e.clearFilters), S = _((e) => e.activeFolder), C = _((e) => e.setActiveFolder), w = v.filter((e) => e.flag === "pick").length, T = v.filter((e) => e.flag === "reject").length, E = v.filter((e) => e.rating > 0).length;
+	t.registry.use((e) => e.gridFilters);
+	let D = t.library.isFilterActive(y), O = l(y);
+	return /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(n, { title: "Catalogue" }, /* @__PURE__ */ e.createElement(m, { ariaLabel: "Catalogue" }, /* @__PURE__ */ e.createElement(h, {
 		label: "All Photos",
-		detail: y.length,
-		selected: !A && C === null,
+		detail: v.length,
+		selected: !D && S === null,
 		onClick: () => {
-			S(), w(null);
+			x(), C(null);
 		}
-	}), /* @__PURE__ */ e.createElement(g, {
+	}), /* @__PURE__ */ e.createElement(h, {
 		label: "Picks",
-		detail: T,
-		selected: b.flag === "pick",
-		onClick: () => x({ flag: b.flag === "pick" ? "any" : "pick" })
-	}), /* @__PURE__ */ e.createElement(g, {
+		detail: w,
+		selected: y.flag === "pick",
+		onClick: () => b({ flag: y.flag === "pick" ? "any" : "pick" })
+	}), /* @__PURE__ */ e.createElement(h, {
 		label: "Rejects",
-		detail: E,
-		selected: b.flag === "reject",
-		onClick: () => x({ flag: b.flag === "reject" ? "any" : "reject" })
-	}), /* @__PURE__ */ e.createElement(g, {
+		detail: T,
+		selected: y.flag === "reject",
+		onClick: () => b({ flag: y.flag === "reject" ? "any" : "reject" })
+	}), /* @__PURE__ */ e.createElement(h, {
 		label: "Rated",
-		detail: D,
-		selected: j,
-		onClick: () => x({
-			rating: +!j,
+		detail: E,
+		selected: O,
+		onClick: () => b({
+			rating: +!O,
 			ratingOp: "gte"
 		})
-	}))), /* @__PURE__ */ e.createElement(n, { title: "Filters" }, /* @__PURE__ */ e.createElement("div", { className: i.fields }, /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement("div", { className: i.ratingLabel }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, "Rating"), /* @__PURE__ */ e.createElement(f, {
+	}))), /* @__PURE__ */ e.createElement(n, { title: "Filters" }, /* @__PURE__ */ e.createElement("div", { className: i.fields }, /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement("div", { className: i.ratingLabel }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Rating"), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		size: "sm",
 		onClick: () => {
-			let e = s.indexOf(b.ratingOp);
-			x({ ratingOp: s[(e + 1) % s.length] });
+			let e = s.indexOf(y.ratingOp);
+			b({ ratingOp: s[(e + 1) % s.length] });
 		},
 		title: "Change comparison (<, >, ≤, ≥, =, ≠)"
-	}, t.library.ratingOpSymbols[b.ratingOp])), /* @__PURE__ */ e.createElement(r, {
-		value: b.rating,
-		onChange: (e) => x({ rating: e }),
+	}, t.library.ratingOpSymbols[y.ratingOp])), /* @__PURE__ */ e.createElement(r, {
+		value: y.rating,
+		onChange: (e) => b({ rating: e }),
 		size: "md"
-	})), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, "Label"), /* @__PURE__ */ e.createElement("div", { className: i.swatches }, a.map((t) => /* @__PURE__ */ e.createElement("button", {
+	})), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Label"), /* @__PURE__ */ e.createElement("div", { className: i.swatches }, a.map((t) => /* @__PURE__ */ e.createElement("button", {
 		key: t,
-		onClick: () => x({ label: b.label === t ? "any" : t }),
-		className: `${i.swatch} ${o(t)}${b.label === t ? ` ${i.swatchActive}` : ""}`,
+		onClick: () => b({ label: y.label === t ? "any" : t }),
+		className: `${i.swatch} ${o(t)}${y.label === t ? ` ${i.swatchActive}` : ""}`,
 		"aria-label": t
-	})))), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(m, { tone: "secondary" }, "Edits"), /* @__PURE__ */ e.createElement(d, {
-		value: b.edited,
-		onChange: (e) => x({ edited: e }),
+	})))), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Edits"), /* @__PURE__ */ e.createElement(u, {
+		value: y.edited,
+		onChange: (e) => b({ edited: e }),
 		ariaLabel: "Filter by edits",
 		className: i.edits,
 		options: c
-	})), /* @__PURE__ */ e.createElement(p, null), /* @__PURE__ */ e.createElement(f, {
+	})), /* @__PURE__ */ e.createElement(f, null), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		full: !0,
-		disabled: !A,
-		onClick: S
+		disabled: !D,
+		onClick: x
 	}, "Clear filters"))));
 }
-function p() {
+function f() {
 	let { Text: n, KeywordInput: r } = t.ui, { useCatalogStore: a, useUIStore: o } = t.stores, s = a((e) => e.photos), c = o((e) => e.filter.keywords), l = o((e) => e.setFilter), u = () => o.getState().filter.keywords, d = e.useMemo(() => {
 		let e = /* @__PURE__ */ new Map();
 		for (let t of s) for (let n of t.keywords) e.set(n, (e.get(n) ?? 0) + 1);
@@ -149,15 +148,15 @@ function p() {
 }
 //#endregion
 //#region src/index.tsx
-var m = "core.filters", h = "safelight.filters.styles";
-function g(e) {
+var p = "core.filters", m = "safelight.filters.styles";
+function h(e) {
 	n(e), e.registerStylesheet({
-		id: h,
-		css: d(e.ui.tokens)
-	}), e.registerPanel({
 		id: m,
+		css: u(e.ui.tokens)
+	}), e.registerPanel({
+		id: p,
 		title: "Filters",
-		component: f,
+		component: d,
 		defaultDock: {
 			module: "library",
 			direction: "left",
@@ -167,6 +166,6 @@ function g(e) {
 	});
 }
 //#endregion
-export { m as PANEL_ID, h as STYLESHEET_ID, g as activate };
+export { p as PANEL_ID, m as STYLESHEET_ID, h as activate };
 
 //# sourceMappingURL=index.js.map

@@ -60,6 +60,30 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
     expect(count("Rated")).toBe("2");
   });
 
+  it("lists photos whose original is missing, with their count, only while there are some", () => {
+    mount({ photos: LIBRARY });
+    expect(screen.queryByText("Missing")).toBeNull();
+    cleanup();
+    mount({ photos: [...LIBRARY, photo({ missing: true }), photo({ missing: true })] });
+    expect(item("Missing").querySelector("[data-part='detail']")?.textContent).toBe("2");
+    expect(item("Missing").querySelector("button")?.title).toMatch(/original/);
+  });
+
+  it("Missing shows only those photos, and toggles off again", () => {
+    const rig = mount({ photos: [...LIBRARY, photo({ missing: true })] });
+    fireEvent.click(screen.getByText("Missing"));
+    expect(filterOf(rig).missing).toBe(true);
+    expect(isActive("Missing")).toBe(true);
+    expect(isActive("All Photos")).toBe(false);
+    fireEvent.click(screen.getByText("Missing"));
+    expect(filterOf(rig).missing).toBe(false);
+  });
+
+  it("keeps the Missing row while its filter is on, so it can be turned off", () => {
+    mount({ photos: LIBRARY, filter: { missing: true } });
+    expect(isActive("Missing")).toBe(true);
+  });
+
   it("marks All Photos active only with no filter and no folder", () => {
     mount();
     expect(isActive("All Photos")).toBe(true);

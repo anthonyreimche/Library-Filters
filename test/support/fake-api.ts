@@ -36,7 +36,7 @@ import type {
 type StoreApi<T> = UseBoundStore<ZustandStore<T>>;
 
 /** A photo with only the fields the extension reads. */
-export type FakePhoto = Pick<CatalogPhoto, "rating" | "colorLabel" | "flag" | "keywords">;
+export type FakePhoto = Pick<CatalogPhoto, "rating" | "colorLabel" | "flag" | "keywords" | "missing">;
 
 export interface CatalogStoreState {
   photos: FakePhoto[];
@@ -72,6 +72,7 @@ export const NO_FILTER: LibraryFilter = {
   label: "any",
   keywords: [],
   edited: "any",
+  missing: false,
 };
 
 export const RATING_OP_SYMBOLS: Readonly<Record<RatingOp, string>> = {
@@ -255,7 +256,7 @@ export function fakeApi({
       set({ activeFolder: path });
     },
   }));
-  // As core 3.2.9 answers: the filter, or a grid filter Clear filters resets
+  // As core 3.2.10 answers: the filter, or a grid filter Clear filters resets
   // that hides any photo in the catalogue.
   const library: FakeLibrary = {
     isFilterActive: (f) =>
@@ -265,6 +266,7 @@ export function fakeApi({
       f.label !== "any" ||
       f.keywords.length > 0 ||
       f.edited !== "any" ||
+      f.missing ||
       Object.values(registry.getState().gridFilters).some(
         (g) => g.onClear && catalog.getState().photos.some((p) => !g.test(p)),
       ),

@@ -68,13 +68,13 @@ ${r}
 `;
 }
 function d() {
-	let { Panel: n, Rating: r } = t.components, { Select: u, Button: d, Text: p, List: m, ListRow: h } = t.ui, { useCatalogStore: g, useUIStore: _ } = t.stores, v = g((e) => e.photos), y = _((e) => e.filter), b = _((e) => e.setFilter), x = _((e) => e.clearFilters), S = _((e) => e.activeFolder), C = _((e) => e.setActiveFolder), w = v.filter((e) => e.flag === "pick").length, T = v.filter((e) => e.flag === "reject").length, E = v.filter((e) => e.rating > 0).length;
+	let { Panel: n, Rating: r } = t.components, { Select: u, Button: d, Text: p, List: m, ListRow: h } = t.ui, { useCatalogStore: g, useUIStore: _ } = t.stores, v = g((e) => e.photos), y = _((e) => e.filter), b = _((e) => e.setFilter), x = _((e) => e.clearFilters), S = _((e) => e.activeFolder), C = _((e) => e.setActiveFolder), w = v.filter((e) => e.flag === "pick").length, T = v.filter((e) => e.flag === "reject").length, E = v.filter((e) => e.rating > 0).length, D = v.filter((e) => e.missing).length;
 	t.registry.use((e) => e.gridFilters);
-	let D = t.library.isFilterActive(y), O = l(y);
+	let O = t.library.isFilterActive(y), k = l(y);
 	return /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(n, { title: "Catalogue" }, /* @__PURE__ */ e.createElement(m, { ariaLabel: "Catalogue" }, /* @__PURE__ */ e.createElement(h, {
 		label: "All Photos",
 		detail: v.length,
-		selected: !D && S === null,
+		selected: !O && S === null,
 		onClick: () => {
 			x(), C(null);
 		}
@@ -91,11 +91,17 @@ function d() {
 	}), /* @__PURE__ */ e.createElement(h, {
 		label: "Rated",
 		detail: E,
-		selected: O,
+		selected: k,
 		onClick: () => b({
-			rating: +!O,
+			rating: +!k,
 			ratingOp: "gte"
 		})
+	}), (D > 0 || y.missing) && /* @__PURE__ */ e.createElement(h, {
+		label: "Missing",
+		detail: D,
+		title: "Photos whose original wasn't found when the folder opened",
+		selected: y.missing,
+		onClick: () => b({ missing: !y.missing })
 	}))), /* @__PURE__ */ e.createElement(n, { title: "Filters" }, /* @__PURE__ */ e.createElement("div", { className: i.fields }, /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement("div", { className: i.ratingLabel }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Rating"), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		size: "sm",
@@ -122,7 +128,7 @@ function d() {
 	})), /* @__PURE__ */ e.createElement(f, null), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		full: !0,
-		disabled: !D,
+		disabled: !O,
 		onClick: x
 	}, "Clear filters"))));
 }

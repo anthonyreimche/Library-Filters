@@ -4,7 +4,8 @@
 // be preserved in derived versions.
 
 // The Library "Filters" panel: quick catalogue scopes (All Photos, Picks,
-// Rejects, Rated) and the rating, label, edits and keyword filters over the grid.
+// Rejects, Rated, and Missing while any photo's original is) and the rating,
+// label, edits and keyword filters over the grid.
 
 import { React, api } from "./rt";
 import type {
@@ -96,6 +97,7 @@ export function LibraryFiltersPanel() {
   const picks = photos.filter((p) => p.flag === "pick").length;
   const rejects = photos.filter((p) => p.flag === "reject").length;
   const rated = photos.filter((p) => p.rating > 0).length;
+  const missing = photos.filter((p) => p.missing).length;
   // isFilterActive counts the grid filters Clear filters resets, such as
   // another extension's search bar, but isn't reactive: these subscriptions
   // redraw the panel when one is registered or the photos it hides change.
@@ -139,6 +141,15 @@ export function LibraryFiltersPanel() {
             selected={ratedSelected}
             onClick={() => setFilter({ rating: ratedSelected ? 0 : 1, ratingOp: "gte" })}
           />
+          {(missing > 0 || filter.missing) && (
+            <ListRow
+              label="Missing"
+              detail={missing}
+              title="Photos whose original wasn't found when the folder opened"
+              selected={filter.missing}
+              onClick={() => setFilter({ missing: !filter.missing })}
+            />
+          )}
         </List>
       </Panel>
 

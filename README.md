@@ -1,10 +1,11 @@
 # Library Filters for Safelight
 
 The Library **Filters** panel: narrow the grid by flag, rating, colour label,
-edits and keyword. Needs Safelight 3.2.9.
+edits and keyword. Needs Safelight 3.2.10.
 
 - **Catalogue:** All Photos, Picks, Rejects and Rated, each with its photo
-  count. Picks, Rejects and Rated toggle on and off. All Photos clears every
+  count, and Missing while any photo's original wasn't found when the folder
+  opened. Picks, Rejects, Rated and Missing toggle on and off. All Photos clears every
   filter and the folder scope. The selected row takes the tint picked in
   Preferences ▸ Interface ▸ Selected row.
 - **Rating:** pick a star threshold and a comparison. The button beside

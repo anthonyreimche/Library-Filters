@@ -205,23 +205,32 @@ describe("LibraryFiltersPanel: rating", () => {
 });
 
 describe("LibraryFiltersPanel: colour labels", () => {
-  it("shows the five label swatches in core's order", () => {
+  it("shows the five label swatches in core's order, in the theme's label colours", () => {
     mount();
-    const swatches = [...document.querySelectorAll(`.${CLASSES.swatches} button`)];
-    expect(swatches.map((b) => b.getAttribute("aria-label"))).toEqual(["red", "yellow", "green", "blue", "purple"]);
-    expect(swatches[0].className).toBe(`${CLASSES.swatch} ${CLASSES.swatch}-red`);
+    const group = screen.getByRole("group", { name: "Colour label" });
+    expect(group.dataset.kit).toBe("ColourSwatches");
+    const swatches = [...group.querySelectorAll("button")];
+    expect(swatches.map((b) => b.getAttribute("aria-label"))).toEqual(["Red", "Yellow", "Green", "Blue", "Purple"]);
+    expect(swatches.map((b) => b.dataset.colour)).toEqual([
+      "var(--color-label-red)",
+      "var(--color-label-yellow)",
+      "var(--color-label-green)",
+      "var(--color-label-blue)",
+      "var(--color-label-purple)",
+    ]);
   });
 
   it("selects a label, swaps to another, and clears on a second click", () => {
     const rig = mount();
-    fireEvent.click(screen.getByLabelText("green"));
+    fireEvent.click(screen.getByLabelText("Green"));
     expect(filterOf(rig).label).toBe("green");
-    expect(screen.getByLabelText("green").classList.contains(CLASSES.swatchActive)).toBe(true);
-    fireEvent.click(screen.getByLabelText("blue"));
+    expect(screen.getByLabelText("Green").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByLabelText("Blue"));
     expect(filterOf(rig).label).toBe("blue");
-    expect(screen.getByLabelText("green").classList.contains(CLASSES.swatchActive)).toBe(false);
-    fireEvent.click(screen.getByLabelText("blue"));
+    expect(screen.getByLabelText("Green").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByLabelText("Blue"));
     expect(filterOf(rig).label).toBe("any");
+    expect(screen.getByLabelText("Blue").getAttribute("aria-pressed")).toBe("false");
   });
 });
 

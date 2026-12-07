@@ -19,6 +19,7 @@ import type {
   KeywordInputProps,
   LibraryFilter,
   ListProps,
+  ColourSwatchesProps,
   ListRowProps,
   PanelContribution,
   PanelProps,
@@ -188,6 +189,24 @@ function FakeListRow({ label, detail, selected = false, type = "button", ...rest
   );
 }
 
+function FakeColourSwatches({ items, value, onChange, ariaLabel }: ColourSwatchesProps) {
+  return React.createElement(
+    "div",
+    { role: "group", "aria-label": ariaLabel, "data-kit": "ColourSwatches" },
+    items.map((item) =>
+      React.createElement("button", {
+        key: item.id,
+        type: "button",
+        title: item.label,
+        "aria-label": item.label,
+        "aria-pressed": item.id === value,
+        "data-colour": item.colour,
+        onClick: () => onChange(item.id),
+      }),
+    ),
+  );
+}
+
 function fakeKeywordInput(seen: { props: KeywordInputProps | null }) {
   return function FakeKeywordInput(props: KeywordInputProps) {
     seen.props = props;
@@ -210,11 +229,13 @@ interface FakeMembers {
   registerStylesheet: SafelightAPI["registerStylesheet"];
   ui: {
     tokens: Tokens;
+    labelNames: SafelightAPI["ui"]["labelNames"];
     Select: typeof FakeSelect;
     Button: typeof FakeButton;
     Text: typeof FakeText;
     List: typeof FakeList;
     ListRow: typeof FakeListRow;
+    ColourSwatches: typeof FakeColourSwatches;
     KeywordInput: (props: KeywordInputProps) => React.ReactElement;
   };
   components: { Panel: typeof FakePanel; Rating: typeof FakeRating };
@@ -280,11 +301,13 @@ export function fakeApi({
     registerStylesheet: (c) => void stylesheets.push(c),
     ui: {
       tokens: TOKENS,
+      labelNames: { red: "Red", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple" },
       Select: FakeSelect,
       Button: FakeButton,
       Text: FakeText,
       List: FakeList,
       ListRow: FakeListRow,
+      ColourSwatches: FakeColourSwatches,
       KeywordInput: fakeKeywordInput(keywordSeen),
     },
     components: { Panel: FakePanel, Rating: FakeRating },

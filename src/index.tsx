@@ -16,7 +16,7 @@ export const STYLESHEET_ID = "safelight.filters.styles";
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
-  host.registerStylesheet({ id: STYLESHEET_ID, css: libraryFiltersCss(host.ui.tokens) });
+  host.registerStylesheet({ id: STYLESHEET_ID, css: libraryFiltersCss() });
   host.registerPanel({
     id: PANEL_ID,
     title: "Filters",

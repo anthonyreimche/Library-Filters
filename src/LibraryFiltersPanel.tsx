@@ -26,8 +26,6 @@ export const CLASSES = {
   row: `${P}-row`,
   ratingLabel: `${P}-rating-label`,
   swatches: `${P}-swatches`,
-  swatch: `${P}-swatch`,
-  swatchActive: `${P}-swatch-active`,
   edits: `${P}-edits`,
   keyword: `${P}-keyword`,
 } as const;
@@ -36,7 +34,13 @@ type Swatch = Exclude<ColorLabel, "none">;
 
 const LABEL_SWATCHES: readonly Swatch[] = ["red", "yellow", "green", "blue", "purple"];
 
-const swatchClass = (label: Swatch) => `${CLASSES.swatch}-${label}`;
+const LABEL_TOKEN = {
+  red: "labelRed",
+  yellow: "labelYellow",
+  green: "labelGreen",
+  blue: "labelBlue",
+  purple: "labelPurple",
+} as const satisfies Record<Swatch, keyof UITokens>;
 
 export const RATING_OPS: readonly RatingOp[] = ["lt", "gt", "lte", "gte", "eq", "neq"];
 
@@ -52,32 +56,18 @@ export function isRatedFilter(f: LibraryFilter): boolean {
   return (f.ratingOp === "gte" && f.rating === 1) || (f.ratingOp === "gt" && f.rating === 0);
 }
 
-/** The panel's layout and the label swatches, as plain CSS (the app's Tailwind
+/** The panel's layout, as plain CSS (the app's Tailwind
  *  build never scans an extension). `:where()` drops the rules to zero
  *  specificity, so any stylesheet that restyles buttons wins over them as it
  *  wins over core's layered utilities. */
-export function libraryFiltersCss(t: UITokens): string {
+export function libraryFiltersCss(): string {
   const c = CLASSES;
-  const labelColor: Record<Swatch, string> = {
-    red: t.labelRed,
-    yellow: t.labelYellow,
-    green: t.labelGreen,
-    blue: t.labelBlue,
-    purple: t.labelPurple,
-  };
-  const swatchColors = LABEL_SWATCHES.map(
-    (l) => `:where(.${swatchClass(l)}) { background-color: ${labelColor[l]}; }`,
-  ).join("\n");
   return `
 :where(.${c.root}) { display: flex; flex-direction: column; }
 :where(.${c.fields} > :not(:last-child)) { margin-block-start: 0; margin-block-end: 0.75rem; }
 :where(.${c.row}) { display: flex; align-items: center; justify-content: space-between; }
 :where(.${c.ratingLabel}) { display: flex; align-items: center; gap: 0.375rem; }
-:where(.${c.swatches}) { display: flex; gap: 0.375rem; }
-:where(.${c.swatch}) { height: 0.875rem; width: 0.875rem; border-radius: 9999px; opacity: 0.6; }
-${swatchColors}
-:where(.${c.swatchActive}) { opacity: 1; box-shadow: 0 0 0 2px ${t.textPrimary}; }
-@media (hover: hover) { :where(.${c.swatch}:hover) { opacity: 1; } }
+:where(.${c.swatches}) { min-width: 0; max-width: 11rem; flex: 1; }
 :where(.${c.edits}) { width: auto; }
 :where(.${c.keyword}) { display: flex; flex-direction: column; gap: 0.375rem; }
 `;
@@ -85,7 +75,7 @@ ${swatchColors}
 
 export function LibraryFiltersPanel() {
   const { Panel, Rating } = api.components;
-  const { Select, Button, Text, List, ListRow } = api.ui;
+  const { Select, Button, Text, List, ListRow, ColourSwatches } = api.ui;
   const { useCatalogStore, useUIStore } = api.stores;
   const photos = useCatalogStore((s) => s.photos);
   const filter = useUIStore((s) => s.filter);
@@ -168,16 +158,12 @@ export function LibraryFiltersPanel() {
           <div className={CLASSES.row}>
             <Text tone="secondary">Label</Text>
             <div className={CLASSES.swatches}>
-              {LABEL_SWATCHES.map((label) => (
-                <button
-                  key={label}
-                  onClick={() => setFilter({ label: filter.label === label ? "any" : label })}
-                  className={`${CLASSES.swatch} ${swatchClass(label)}${
-                    filter.label === label ? ` ${CLASSES.swatchActive}` : ""
-                  }`}
-                  aria-label={label}
-                />
-              ))}
+              <ColourSwatches
+                ariaLabel="Colour label"
+                items={LABEL_SWATCHES.map((label) => ({ id: label, label: api.ui.labelNames[label], colour: api.ui.tokens[LABEL_TOKEN[label]] }))}
+                value={filter.label}
+                onChange={(label) => setFilter({ label: filter.label === label ? "any" : (label as Swatch) })}
+              />
             </div>
           </div>
 

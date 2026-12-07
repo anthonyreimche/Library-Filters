@@ -22,18 +22,14 @@ describe("activate", () => {
     expect(PANEL_ID).toBe("core.filters");
   });
 
-  it("registers one stylesheet for the panel's classes, coloured from the theme tokens", () => {
+  it("registers one stylesheet for the panel's classes", () => {
     const rig = fakeApi();
     activate(rig.api);
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
     const css = rig.stylesheets[0].css;
     for (const name of Object.values(CLASSES)) expect(css).toContain(`.${name}`);
-    expect(css).toContain("box-shadow: 0 0 0 2px var(--color-text-primary)");
     expect(css).toContain(`:where(.${CLASSES.edits}) { width: auto; }`);
     expect(css).toContain(`:where(.${CLASSES.keyword}) { display: flex; flex-direction: column; gap: 0.375rem; }`);
-    for (const label of ["red", "yellow", "green", "blue", "purple"]) {
-      expect(css).toContain(`:where(.${CLASSES.swatch}-${label}) { background-color: var(--color-label-${label}); }`);
-    }
   });
 
   it("keeps every rule at zero specificity", () => {

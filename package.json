@@ -1,7 +1,7 @@
 {
   "name": "safelight-library-filters",
   "private": true,
-  "version": "1.1.3",
+  "version": "1.2.0",
   "description": "Library Filters extension for Safelight: filter the grid by rating, flag, label, keyword and edits.",
   "type": "module",
   "scripts": {

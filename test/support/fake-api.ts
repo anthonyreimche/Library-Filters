@@ -9,7 +9,8 @@
 // keeps the props it was last given, so a test can call its callbacks as
 // core's field would. api.library answers as core's does. The registry holds
 // the grid filters other extensions register, and clearFilters runs each
-// one's onClear, as core's does.
+// one's onClear, as core's does. Text comes from `messages`, the locale file
+// core would read, else the English key.
 
 import * as React from "react";
 import { create, type StoreApi as ZustandStore, type UseBoundStore } from "zustand";
@@ -107,7 +108,13 @@ export interface Rig {
   calls: UIAction[];
   panels: PanelContribution[];
   stylesheets: StylesheetContribution[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export function photo(p: Partial<FakePhoto> = {}): FakePhoto {
   return { rating: 0, colorLabel: "none", flag: "none", keywords: [], ...p };
@@ -242,6 +249,7 @@ interface FakeMembers {
   stores: { useCatalogStore: StoreApi<CatalogStoreState>; useUIStore: StoreApi<UIStoreState> };
   library: FakeLibrary;
   registry: { use<T>(selector: (s: RegistryStoreState) => T): T };
+  i18n: SafelightAPI["i18n"];
 }
 
 /** Register a grid filter as an extension would: same id replaces it. */
@@ -253,7 +261,20 @@ export function fakeApi({
   photos = [],
   filter = {},
   activeFolder = null,
-}: { photos?: FakePhoto[]; filter?: Partial<LibraryFilter>; activeFolder?: string | null } = {}): Rig {
+  language = "en",
+  messages = {},
+}: {
+  photos?: FakePhoto[];
+  filter?: Partial<LibraryFilter>;
+  activeFolder?: string | null;
+  language?: string;
+  messages?: Record<string, string>;
+} = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: UIAction[] = [];
   const panels: PanelContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
@@ -314,6 +335,13 @@ export function fakeApi({
     stores: { useCatalogStore: catalog, useUIStore: ui },
     library,
     registry: { use: (selector) => registry(selector) },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
   };
   return {
     api: members as unknown as SafelightAPI,
@@ -325,5 +353,6 @@ export function fakeApi({
     calls,
     panels,
     stylesheets,
+    asked,
   };
 }

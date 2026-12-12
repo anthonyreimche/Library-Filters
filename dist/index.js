@@ -64,26 +64,29 @@ function u() {
 function d() {
 	let { Panel: n, Rating: r } = t.components, { Select: u, Button: d, Text: p, List: m, ListRow: h, ColourSwatches: g } = t.ui, { useCatalogStore: _, useUIStore: v } = t.stores, y = _((e) => e.photos), b = v((e) => e.filter), x = v((e) => e.setFilter), S = v((e) => e.clearFilters), C = v((e) => e.activeFolder), w = v((e) => e.setActiveFolder), T = y.filter((e) => e.flag === "pick").length, E = y.filter((e) => e.flag === "reject").length, D = y.filter((e) => e.rating > 0).length, O = y.filter((e) => e.missing).length;
 	t.registry.use((e) => e.gridFilters);
-	let k = t.library.isFilterActive(b), A = l(b);
-	return /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(n, { title: "Catalogue" }, /* @__PURE__ */ e.createElement(m, { ariaLabel: "Catalogue" }, /* @__PURE__ */ e.createElement(h, {
-		label: "All Photos",
+	let k = t.library.isFilterActive(b), A = l(b), j = t.i18n.useT();
+	return /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(n, {
+		id: "Catalogue",
+		title: j("Catalogue")
+	}, /* @__PURE__ */ e.createElement(m, { ariaLabel: j("Catalogue") }, /* @__PURE__ */ e.createElement(h, {
+		label: j("All Photos"),
 		detail: y.length,
 		selected: !k && C === null,
 		onClick: () => {
 			S(), w(null);
 		}
 	}), /* @__PURE__ */ e.createElement(h, {
-		label: "Picks",
+		label: j("Picks"),
 		detail: T,
 		selected: b.flag === "pick",
 		onClick: () => x({ flag: b.flag === "pick" ? "any" : "pick" })
 	}), /* @__PURE__ */ e.createElement(h, {
-		label: "Rejects",
+		label: j("Rejects"),
 		detail: E,
 		selected: b.flag === "reject",
 		onClick: () => x({ flag: b.flag === "reject" ? "any" : "reject" })
 	}), /* @__PURE__ */ e.createElement(h, {
-		label: "Rated",
+		label: j("Rated"),
 		detail: D,
 		selected: A,
 		onClick: () => x({
@@ -91,47 +94,53 @@ function d() {
 			ratingOp: "gte"
 		})
 	}), (O > 0 || b.missing) && /* @__PURE__ */ e.createElement(h, {
-		label: "Missing",
+		label: j("Missing"),
 		detail: O,
-		title: "Photos whose original wasn't found when the folder opened",
+		title: j("Photos whose original wasn't found when the folder opened"),
 		selected: b.missing,
 		onClick: () => x({ missing: !b.missing })
-	}))), /* @__PURE__ */ e.createElement(n, { title: "Filters" }, /* @__PURE__ */ e.createElement("div", { className: i.fields }, /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement("div", { className: i.ratingLabel }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Rating"), /* @__PURE__ */ e.createElement(d, {
+	}))), /* @__PURE__ */ e.createElement(n, {
+		id: "Filters",
+		title: j("Filters")
+	}, /* @__PURE__ */ e.createElement("div", { className: i.fields }, /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement("div", { className: i.ratingLabel }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, j("Rating")), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		size: "sm",
 		onClick: () => {
 			let e = s.indexOf(b.ratingOp);
 			x({ ratingOp: s[(e + 1) % s.length] });
 		},
-		title: "Change comparison (<, >, ≤, ≥, =, ≠)"
+		title: j("Change comparison (<, >, ≤, ≥, =, ≠)")
 	}, t.library.ratingOpSymbols[b.ratingOp])), /* @__PURE__ */ e.createElement(r, {
 		value: b.rating,
 		onChange: (e) => x({ rating: e }),
 		size: "md"
-	})), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Label"), /* @__PURE__ */ e.createElement("div", { className: i.swatches }, /* @__PURE__ */ e.createElement(g, {
-		ariaLabel: "Colour label",
+	})), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, j("Label")), /* @__PURE__ */ e.createElement("div", { className: i.swatches }, /* @__PURE__ */ e.createElement(g, {
+		ariaLabel: j("Colour label"),
 		items: a.map((e) => ({
 			id: e,
-			label: t.ui.labelNames[e],
+			label: j(t.ui.labelNames[e]),
 			colour: t.ui.tokens[o[e]]
 		})),
 		value: b.label,
 		onChange: (e) => x({ label: b.label === e ? "any" : e })
-	}))), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, "Edits"), /* @__PURE__ */ e.createElement(u, {
+	}))), /* @__PURE__ */ e.createElement("div", { className: i.row }, /* @__PURE__ */ e.createElement(p, { tone: "secondary" }, j("Edits")), /* @__PURE__ */ e.createElement(u, {
 		value: b.edited,
 		onChange: (e) => x({ edited: e }),
-		ariaLabel: "Filter by edits",
+		ariaLabel: j("Filter by edits"),
 		className: i.edits,
-		options: c
+		options: c.map((e) => ({
+			...e,
+			label: j(e.label)
+		}))
 	})), /* @__PURE__ */ e.createElement(f, null), /* @__PURE__ */ e.createElement(d, {
 		variant: "secondary",
 		full: !0,
 		disabled: !k,
 		onClick: S
-	}, "Clear filters"))));
+	}, j("Clear filters")))));
 }
 function f() {
-	let { Text: n, KeywordInput: r } = t.ui, { useCatalogStore: a, useUIStore: o } = t.stores, s = a((e) => e.photos), c = o((e) => e.filter.keywords), l = o((e) => e.setFilter), u = () => o.getState().filter.keywords, d = e.useMemo(() => {
+	let { Text: n, KeywordInput: r } = t.ui, { useCatalogStore: a, useUIStore: o } = t.stores, s = a((e) => e.photos), c = o((e) => e.filter.keywords), l = o((e) => e.setFilter), u = t.i18n.useT(), d = () => o.getState().filter.keywords, f = e.useMemo(() => {
 		let e = /* @__PURE__ */ new Map();
 		for (let t of s) for (let n of t.keywords) e.set(n, (e.get(n) ?? 0) + 1);
 		return [...e].map(([e, t]) => ({
@@ -139,15 +148,15 @@ function f() {
 			count: t
 		}));
 	}, [s]);
-	return d.length === 0 ? null : /* @__PURE__ */ e.createElement("div", { className: i.keyword }, /* @__PURE__ */ e.createElement(n, { tone: "secondary" }, "Keyword"), /* @__PURE__ */ e.createElement(r, {
+	return f.length === 0 ? null : /* @__PURE__ */ e.createElement("div", { className: i.keyword }, /* @__PURE__ */ e.createElement(n, { tone: "secondary" }, u("Keyword")), /* @__PURE__ */ e.createElement(r, {
 		values: c,
-		onAdd: (e) => l({ keywords: [...u(), e] }),
-		onRemove: (e) => l({ keywords: u().filter((t) => t !== e) }),
-		suggestions: d,
+		onAdd: (e) => l({ keywords: [...d(), e] }),
+		onRemove: (e) => l({ keywords: d().filter((t) => t !== e) }),
+		suggestions: f,
 		tone: "accent",
-		placeholder: "Filter by keyword…",
-		ariaLabel: "Filter by keyword",
-		removeLabel: (e) => `Remove ${e} from keyword filter`
+		placeholder: u("Filter by keyword…"),
+		ariaLabel: u("Filter by keyword"),
+		removeLabel: (e) => u("Remove {keyword} from keyword filter", { keyword: e })
 	}));
 }
 //#endregion

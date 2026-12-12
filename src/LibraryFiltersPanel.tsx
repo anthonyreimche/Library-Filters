@@ -94,6 +94,7 @@ export function LibraryFiltersPanel() {
   api.registry.use((s) => s.gridFilters);
   const active = api.library.isFilterActive(filter);
   const ratedSelected = isRatedFilter(filter);
+  const t = api.i18n.useT();
 
   const cycleRatingOp = () => {
     const i = RATING_OPS.indexOf(filter.ratingOp);
@@ -102,10 +103,10 @@ export function LibraryFiltersPanel() {
 
   return (
     <div className={CLASSES.root}>
-      <Panel title="Catalogue">
-        <List ariaLabel="Catalogue">
+      <Panel id="Catalogue" title={t("Catalogue")}>
+        <List ariaLabel={t("Catalogue")}>
           <ListRow
-            label="All Photos"
+            label={t("All Photos")}
             detail={photos.length}
             selected={!active && activeFolder === null}
             onClick={() => {
@@ -114,28 +115,28 @@ export function LibraryFiltersPanel() {
             }}
           />
           <ListRow
-            label="Picks"
+            label={t("Picks")}
             detail={picks}
             selected={filter.flag === "pick"}
             onClick={() => setFilter({ flag: filter.flag === "pick" ? "any" : "pick" })}
           />
           <ListRow
-            label="Rejects"
+            label={t("Rejects")}
             detail={rejects}
             selected={filter.flag === "reject"}
             onClick={() => setFilter({ flag: filter.flag === "reject" ? "any" : "reject" })}
           />
           <ListRow
-            label="Rated"
+            label={t("Rated")}
             detail={rated}
             selected={ratedSelected}
             onClick={() => setFilter({ rating: ratedSelected ? 0 : 1, ratingOp: "gte" })}
           />
           {(missing > 0 || filter.missing) && (
             <ListRow
-              label="Missing"
+              label={t("Missing")}
               detail={missing}
-              title="Photos whose original wasn't found when the folder opened"
+              title={t("Photos whose original wasn't found when the folder opened")}
               selected={filter.missing}
               onClick={() => setFilter({ missing: !filter.missing })}
             />
@@ -143,12 +144,12 @@ export function LibraryFiltersPanel() {
         </List>
       </Panel>
 
-      <Panel title="Filters">
+      <Panel id="Filters" title={t("Filters")}>
         <div className={CLASSES.fields}>
           <div className={CLASSES.row}>
             <div className={CLASSES.ratingLabel}>
-              <Text tone="secondary">Rating</Text>
-              <Button variant="secondary" size="sm" onClick={cycleRatingOp} title="Change comparison (<, >, ≤, ≥, =, ≠)">
+              <Text tone="secondary">{t("Rating")}</Text>
+              <Button variant="secondary" size="sm" onClick={cycleRatingOp} title={t("Change comparison (<, >, ≤, ≥, =, ≠)")}>
                 {api.library.ratingOpSymbols[filter.ratingOp]}
               </Button>
             </div>
@@ -156,11 +157,11 @@ export function LibraryFiltersPanel() {
           </div>
 
           <div className={CLASSES.row}>
-            <Text tone="secondary">Label</Text>
+            <Text tone="secondary">{t("Label")}</Text>
             <div className={CLASSES.swatches}>
               <ColourSwatches
-                ariaLabel="Colour label"
-                items={LABEL_SWATCHES.map((label) => ({ id: label, label: api.ui.labelNames[label], colour: api.ui.tokens[LABEL_TOKEN[label]] }))}
+                ariaLabel={t("Colour label")}
+                items={LABEL_SWATCHES.map((label) => ({ id: label, label: t(api.ui.labelNames[label]), colour: api.ui.tokens[LABEL_TOKEN[label]] }))}
                 value={filter.label}
                 onChange={(label) => setFilter({ label: filter.label === label ? "any" : (label as Swatch) })}
               />
@@ -168,20 +169,20 @@ export function LibraryFiltersPanel() {
           </div>
 
           <div className={CLASSES.row}>
-            <Text tone="secondary">Edits</Text>
+            <Text tone="secondary">{t("Edits")}</Text>
             <Select
               value={filter.edited}
               onChange={(edited) => setFilter({ edited: edited as EditedFilter })}
-              ariaLabel="Filter by edits"
+              ariaLabel={t("Filter by edits")}
               className={CLASSES.edits}
-              options={EDITED_OPTIONS}
+              options={EDITED_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
             />
           </div>
 
           <KeywordFilterField />
 
           <Button variant="secondary" full disabled={!active} onClick={clearFilters}>
-            Clear filters
+            {t("Clear filters")}
           </Button>
         </div>
       </Panel>
@@ -195,6 +196,7 @@ function KeywordFilterField() {
   const photos = useCatalogStore((s) => s.photos);
   const keywords = useUIStore((s) => s.filter.keywords);
   const setFilter = useUIStore((s) => s.setFilter);
+  const t = api.i18n.useT();
   // KeywordInput adds each part of a comma-separated entry with its own onAdd
   // in one event, before a re-render, so each must read the store, not `keywords`.
   const current = () => useUIStore.getState().filter.keywords;
@@ -211,16 +213,16 @@ function KeywordFilterField() {
 
   return (
     <div className={CLASSES.keyword}>
-      <Text tone="secondary">Keyword</Text>
+      <Text tone="secondary">{t("Keyword")}</Text>
       <KeywordInput
         values={keywords}
         onAdd={(k) => setFilter({ keywords: [...current(), k] })}
         onRemove={(k) => setFilter({ keywords: current().filter((x) => x !== k) })}
         suggestions={suggestions}
         tone="accent"
-        placeholder="Filter by keyword…"
-        ariaLabel="Filter by keyword"
-        removeLabel={(k) => `Remove ${k} from keyword filter`}
+        placeholder={t("Filter by keyword…")}
+        ariaLabel={t("Filter by keyword")}
+        removeLabel={(k) => t("Remove {keyword} from keyword filter", { keyword: k })}
       />
     </div>
   );

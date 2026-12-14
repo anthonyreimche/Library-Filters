@@ -54,7 +54,7 @@ function u() {
 	return `
 :where(.${e.root}) { display: flex; flex-direction: column; }
 :where(.${e.fields} > :not(:last-child)) { margin-block-start: 0; margin-block-end: 0.75rem; }
-:where(.${e.row}) { display: flex; align-items: center; justify-content: space-between; }
+:where(.${e.row}) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 :where(.${e.ratingLabel}) { display: flex; align-items: center; gap: 0.375rem; }
 :where(.${e.swatches}) { min-width: 0; max-width: 11rem; flex: 1; }
 :where(.${e.edits}) { width: auto; }

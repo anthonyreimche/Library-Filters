@@ -7,7 +7,7 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CLASSES, LibraryFiltersPanel } from "../src/LibraryFiltersPanel";
+import { CLASSES, LibraryFiltersPanel, libraryFiltersCss } from "../src/LibraryFiltersPanel";
 import { React, initRuntime } from "../src/rt";
 import type { LibraryFilter } from "../src/safelight";
 import { NO_FILTER, fakeApi, photo, registerGridFilter, type FakePhoto, type Rig } from "./support/fake-api";
@@ -231,6 +231,11 @@ describe("LibraryFiltersPanel: colour labels", () => {
     fireEvent.click(screen.getByLabelText("Blue"));
     expect(filterOf(rig).label).toBe("any");
     expect(screen.getByLabelText("Blue").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps a gap between a row's label and its control, so a long translated label doesn't touch the first swatch", () => {
+    const row = libraryFiltersCss().split("\n").find((line) => line.startsWith(`:where(.${CLASSES.row})`)) ?? "";
+    expect(row).toMatch(/gap: 0\.5rem;/);
   });
 });
 

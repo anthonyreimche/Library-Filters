@@ -3,6 +3,8 @@
   "Filters": "Filter",
   "Catalogue": "Katalog",
   "All Photos": "Alle Fotos",
+  "Recent": "Zuletzt bearbeitet",
+  "The photos you edited last, from every folder, newest first. Opening one from another folder opens that folder.": "Die zuletzt bearbeiteten Fotos aus allen Ordnern, die neuesten zuerst. Ein Foto aus einem anderen Ordner öffnet beim Öffnen diesen Ordner.",
   "Picks": "Ausgewählt",
   "Rejects": "Abgelehnt",
   "Rated": "Bewertet",

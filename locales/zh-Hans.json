@@ -3,6 +3,8 @@
   "Filters": "筛选",
   "Catalogue": "目录",
   "All Photos": "所有照片",
+  "Recent": "最近编辑",
+  "The photos you edited last, from every folder, newest first. Opening one from another folder opens that folder.": "来自所有文件夹的最近编辑照片，最新的在前。打开其他文件夹中的照片会打开该文件夹。",
   "Picks": "留用",
   "Rejects": "排除",
   "Rated": "有星级",

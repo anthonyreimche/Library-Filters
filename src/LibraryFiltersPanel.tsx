@@ -3,8 +3,8 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// The Library "Filters" panel: quick catalogue scopes (All Photos, Picks,
-// Rejects, Rated, and Missing while any photo's original is) and the rating,
+// The Library "Filters" panel: quick catalogue scopes (All Photos, Recent,
+// Picks, Rejects, Rated, and Missing while any photo's original is) and the rating,
 // label, edits and keyword filters over the grid.
 
 import { React, api } from "./rt";
@@ -113,6 +113,12 @@ export function LibraryFiltersPanel() {
               clearFilters();
               setActiveFolder(null);
             }}
+          />
+          <ListRow
+            label={t("Recent")}
+            title={t("The photos you edited last, from every folder, newest first. Opening one from another folder opens that folder.")}
+            selected={filter.recent}
+            onClick={() => setFilter({ recent: !filter.recent })}
           />
           <ListRow
             label={t("Picks")}

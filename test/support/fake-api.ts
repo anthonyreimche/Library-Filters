@@ -75,6 +75,7 @@ export const NO_FILTER: LibraryFilter = {
   keywords: [],
   edited: "any",
   missing: false,
+  recent: false,
 };
 
 export const RATING_OP_SYMBOLS: Readonly<Record<RatingOp, string>> = {
@@ -298,7 +299,7 @@ export function fakeApi({
       set({ activeFolder: path });
     },
   }));
-  // As core 3.2.10 answers: the filter, or a grid filter Clear filters resets
+  // As core 3.2.12 answers: the filter, or a grid filter Clear filters resets
   // that hides any photo in the catalogue.
   const library: FakeLibrary = {
     isFilterActive: (f) =>
@@ -309,6 +310,7 @@ export function fakeApi({
       f.keywords.length > 0 ||
       f.edited !== "any" ||
       f.missing ||
+      f.recent ||
       Object.values(registry.getState().gridFilters).some(
         (g) => g.onClear && catalog.getState().photos.some((p) => !g.test(p)),
       ),

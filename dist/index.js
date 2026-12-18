@@ -76,6 +76,11 @@ function d() {
 			S(), w(null);
 		}
 	}), /* @__PURE__ */ e.createElement(h, {
+		label: j("Recent"),
+		title: j("The photos you edited last, from every folder, newest first. Opening one from another folder opens that folder."),
+		selected: b.recent,
+		onClick: () => x({ recent: !b.recent })
+	}), /* @__PURE__ */ e.createElement(h, {
 		label: j("Picks"),
 		detail: T,
 		selected: b.flag === "pick",

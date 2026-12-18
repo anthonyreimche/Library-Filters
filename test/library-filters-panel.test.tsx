@@ -69,6 +69,24 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
     expect(item("Missing").querySelector("button")?.title).toMatch(/original/);
   });
 
+  it("Recent shows the photos edited lately in every folder, and toggles off again", () => {
+    const rig = mount({ photos: LIBRARY });
+    expect(item("Recent").querySelector("button")?.title).toMatch(/every folder/);
+    fireEvent.click(screen.getByText("Recent"));
+    expect(filterOf(rig).recent).toBe(true);
+    expect(isActive("Recent")).toBe(true);
+    expect(isActive("All Photos")).toBe(false);
+    fireEvent.click(screen.getByText("Recent"));
+    expect(filterOf(rig).recent).toBe(false);
+  });
+
+  it("All Photos leaves Recent", () => {
+    const rig = mount({ photos: LIBRARY, filter: { recent: true } });
+    fireEvent.click(screen.getByText("All Photos"));
+    expect(filterOf(rig).recent).toBe(false);
+    expect(isActive("Recent")).toBe(false);
+  });
+
   it("Missing shows only those photos, and toggles off again", () => {
     const rig = mount({ photos: [...LIBRARY, photo({ missing: true })] });
     fireEvent.click(screen.getByText("Missing"));
@@ -151,6 +169,7 @@ describe("LibraryFiltersPanel: catalogue scopes", () => {
     const rows = [...list.querySelectorAll<HTMLElement>("[data-kit='ListRow']")];
     expect(rows.map((r) => r.querySelector("[data-part='label']")?.textContent)).toEqual([
       "All Photos",
+      "Recent",
       "Picks",
       "Rejects",
       "Rated",

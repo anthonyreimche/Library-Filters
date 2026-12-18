@@ -1,13 +1,17 @@
 # Library Filters for Safelight
 
 The Library **Filters** panel: narrow the grid by flag, rating, colour label,
-edits and keyword. Needs Safelight 3.2.10.
+edits and keyword. Needs Safelight 3.2.12.
 
 - **Catalogue:** All Photos, Picks, Rejects and Rated, each with its photo
   count, and Missing while any photo's original wasn't found when the folder
   opened. Picks, Rejects, Rated and Missing toggle on and off. All Photos clears every
   filter and the folder scope. The selected row takes the tint picked in
   Preferences ▸ Interface ▸ Selected row.
+- **Recent:** the photos you edited last, newest first, from every folder, not
+  just the open one. Each thumbnail names its folder, and opening a photo from
+  another folder in Develop opens that folder. Choosing a folder leaves it; set
+  how many it keeps in Preferences ▸ Library ▸ Photos in Recent. From 1.4.0.
 - **Rating:** pick a star threshold and a comparison. The button beside
   "Rating" cycles through <, >, ≤, ≥, = and ≠. Clicking the chosen star again
   clears it.
